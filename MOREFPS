@@ -1,0 +1,112 @@
+-- ULTRA FPS BOOST + ACCURATE FPS/PING
+-- SAFE | CLIENT-SIDE | ONE SCRIPT
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+local Lighting = game:GetService("Lighting")
+local Terrain = workspace:FindFirstChildOfClass("Terrain")
+local UserGameSettings = UserSettings():GetService("UserGameSettings")
+
+local Player = Players.LocalPlayer
+
+-- =========================
+-- EXTREME FPS BOOST
+-- =========================
+pcall(function()
+	-- Graphics
+	UserGameSettings.GraphicsMode = Enum.GraphicsMode.Manual
+	UserGameSettings.SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel1
+	settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+
+	-- Lighting
+	Lighting.GlobalShadows = false
+	Lighting.Brightness = 1
+	Lighting.FogEnd = 1e10
+	Lighting.EnvironmentDiffuseScale = 0
+	Lighting.EnvironmentSpecularScale = 0
+
+	for _, v in ipairs(Lighting:GetChildren()) do
+		if v:IsA("PostEffect") then
+			v.Enabled = false
+		end
+	end
+
+	-- Terrain (huge boost)
+	if Terrain then
+		Terrain.WaterWaveSize = 0
+		Terrain.WaterWaveSpeed = 0
+		Terrain.WaterReflectance = 0
+		Terrain.WaterTransparency = 1
+	end
+end)
+
+-- =========================
+-- CREATE FPS BILLBOARD
+-- =========================
+local function createBillboard(char)
+	local hrp = char:WaitForChild("HumanoidRootPart")
+
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.new(0, 150, 0, 45)
+	gui.StudsOffset = Vector3.new(0, 3, 0)
+	gui.AlwaysOnTop = true
+	gui.Name = "PerfStats"
+	gui.Parent = hrp
+
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.new(1, 0, 1, 0)
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.TextStrokeTransparency = 0
+	text.Parent = gui
+
+	return text
+end
+
+-- =========================
+-- ACCURATE FPS CALC
+-- =========================
+local label
+local frames = 0
+local last = os.clock()
+local fps = 0
+
+RunService.RenderStepped:Connect(function()
+	frames += 1
+	local now = os.clock()
+
+	if now - last >= 1 then
+		fps = math.floor(frames / (now - last))
+		frames = 0
+		last = now
+
+		local ping = math.floor(
+			Stats.Network.ServerStatsItem["Data Ping"]:GetValue()
+		)
+
+		if label then
+			label.Text =
+				"FPS: "..fps..
+				"\nPing: "..ping.." ms"
+
+			label.TextColor3 =
+				fps >= 50 and Color3.fromRGB(0,255,0)
+				or fps >= 30 and Color3.fromRGB(255,170,0)
+				or Color3.fromRGB(255,0,0)
+		end
+	end
+end)
+
+-- =========================
+-- PLAYER LOAD
+-- =========================
+Player.CharacterAdded:Connect(function(char)
+	task.wait(1)
+	label = createBillboard(char)
+end)
+
+if Player.Character then
+	label = createBillboard(Player.Character)
+end
